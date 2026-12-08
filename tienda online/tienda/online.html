@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda Multirubro — Ropa, Calzado y Electrónica</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; }
+  body { background:#f5f6fa; color:#333; }
+
+  /* HEADER PÚBLICO */
+  header {
+    background:linear-gradient(135deg,#6a11cb,#2575fc);
+    color:#fff; padding:16px 28px; display:flex; justify-content:space-between;
+    align-items:center; box-shadow:0 2px 8px rgba(0,0,0,.15);
+    position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:10px;
+  }
+  header h1 { font-size:1.25rem; }
+  .header-actions { display:flex; gap:10px; align-items:center; }
+
+  .btn-cart {
+    background:rgba(255,255,255,.2); color:#fff; border:1.5px solid rgba(255,255,255,.4);
+    padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem;
+    transition:.2s; display:flex; align-items:center; gap:6px;
+  }
+  .btn-cart:hover { background:rgba(255,255,255,.35); }
+  .cart-count {
+    background:#ff5252; color:#fff; border-radius:50%; min-width:22px; height:22px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:.75rem;
+    font-weight:700; padding:0 6px;
+  }
+  .btn-admin {
+    background:transparent; color:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.25);
+    padding:8px 12px; border-radius:6px; cursor:pointer; font-size:.75rem; font-weight:600;
+    transition:.2s;
+  }
+  .btn-admin:hover { color:#fff; border-color:rgba(255,255,255,.5); background:rgba(255,255,255,.08); }
+
+  /* TIENDA */
+  #vista-tienda { display:block; }
+  .container { max-width:1300px; margin:auto; padding:28px 22px; }
+
+  .hero {
+    background:#fff; border-radius:14px; padding:28px; margin-bottom:22px;
+    box-shadow:0 2px 10px rgba(0,0,0,.05); text-align:center;
+  }
+  .hero h2 { color:#6a11cb; font-size:1.5rem; margin-bottom:8px; }
+  .hero p { color:#777; font-size:.95rem; }
+
+  .filtros-bar {
+    display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;
+    align-items:center; justify-content:space-between;
+  }
+  .buscar { flex:1; min-width:240px; }
+  .buscar input {
+    width:100%; padding:11px 16px; border:1.5px solid #ddd; border-radius:10px;
+    font-size:.9rem; background:#fff;
+  }
+  .buscar input:focus { outline:none; border-color:#2575fc; }
+
+  .chips-cat { display:flex; gap:8px; flex-wrap:wrap; }
+  .chips-cat button {
+    padding:9px 18px; border:1.5px solid #ddd; background:#fff; border-radius:20px;
+    cursor:pointer; font-size:.85rem; font-weight:600; color:#666; transition:.2s;
+  }
+  .chips-cat button.active { background:#2575fc; color:#fff; border-color:#2575fc; }
+  .chips-cat button:hover { border-color:#2575fc; color:#2575fc; }
+  .chips-cat button.active:hover { color:#fff; }
+
+  .grid-productos {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px;
+  }
+  .prod-card {
+    background:#fff; border-radius:14px; overflow:hidden;
+    box-shadow:0 2px 10px rgba(0,0,0,.06); transition:.25s;
+    display:flex; flex-direction:column;
+  }
+  .prod-card:hover { transform:translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .prod-emoji {
+    font-size:3.5rem; text-align:center; padding:26px 10px 16px;
+    background:linear-gradient(135deg,#f0f4ff,#e8f0ff);
+  }
+  .prod-body { padding:16px; flex:1; display:flex; flex-direction:column; }
+  .prod-cat { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
+  .prod-nombre { font-weight:700; font-size:.98rem; margin-bottom:6px; color:#222; line-height:1.3; }
+  .prod-det { font-size:.78rem; color:#888; margin-bottom:10px; }
+  .prod-precio { font-size:1.4rem; font-weight:800; color:#6a11cb; margin-bottom:6px; }
+  .prod-stock { font-size:.8rem; margin-bottom:14px; }
+  .stock-ok { color:#27ae60; font-weight:600; }
+  .stock-bajo { color:#e67e22; font-weight:600; }
+  .stock-agotado { color:#e74c3c; font-weight:700; }
+
+  .btn-add {
+    width:100%; padding:11px; background:#2575fc; color:#fff; border:none;
+    border-radius:8px; cursor:pointer; font-weight:700; font-size:.9rem;
+    transition:.2s; margin-top:auto;
+  }
+  .btn-add:hover { background:#1a5cd6; }
+  .btn-add:disabled { background:#ccc; cursor:not-allowed; }
+
+  /* CARRITO LATERAL */
+  #cart-overlay {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:998;
+  }
+  #cart-overlay.open { display:block; }
+  #cart-panel {
+    position:fixed; top:0; right:-460px; width:100%; max-width:440px; height:100vh;
+    background:#fff; box-shadow:-4px 0 24px rgba(0,0,0,.2); z-index:999;
+    display:flex; flex-direction:column; transition:right .3s;
+  }
+  #cart-panel.open { right:0; }
+
+  .cart-header {
+    padding:20px; background:#6a11cb; color:#fff; display:flex;
+    justify-content:space-between; align-items:center;
+  }
+  .cart-header h3 { font-size:1.1rem; }
+  .cart-close {
+    background:rgba(255,255,255,.2); border:none; color:#fff; width:34px; height:34px;
+    border-radius:50%; cursor:pointer; font-size:1.2rem; font-weight:700;
+  }
+  .cart-close:hover { background:rgba(255,255,255,.35); }
+
+  .cart-body { flex:1; overflow-y:auto; padding:16px; }
+  .cart-item {
+    display:flex; gap:12px; padding:12px; border-bottom:1px solid #eef1f6; align-items:center;
+  }
+  .cart-item-emoji { font-size:2rem; }
+  .cart-item-info { flex:1; }
+  .cart-item-info b { display:block; font-size:.88rem; margin-bottom:3px; }
+  .cart-item-info small { color:#888; font-size:.78rem; }
+  .cart-item-controls { display:flex; align-items:center; gap:6px; }
+  .qty-btn {
+    background:#f0f4ff; border:none; width:28px; height:28px; border-radius:6px;
+    cursor:pointer; font-weight:700; color:#2575fc;
+  }
+  .qty-btn:hover { background:#dde8ff; }
+  .qty-num { min-width:24px; text-align:center; font-weight:700; font-size:.9rem; }
+  .cart-item-sub { font-weight:700; color:#6a11cb; margin-left:8px; min-width:60px; text-align:right; font-size:.88rem; }
+  .cart-del { background:none; border:none; color:#e74c3c; cursor:pointer; font-size:1.1rem; margin-left:4px; }
+
+  .cart-empty { text-align:center; padding:60px 20px; color:#aaa; }
+  .cart-empty div:first-child { font-size:3rem; margin-bottom:12px; }
+
+  .cart-footer { padding:20px; border-top:2px solid #eef1f6; background:#fafbff; }
+  .cart-total-row {
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:1.2rem; margin-bottom:14px;
+  }
+  .cart-total-row strong { color:#6a11cb; font-size:1.5rem; }
+  .btn-checkout {
+    width:100%; padding:14px; background:#27ae60; color:#fff; border:none;
+    border-radius:10px; cursor:pointer; font-weight:800; font-size:1rem; transition:.2s;
+  }
+  .btn-checkout:hover { background:#1e8449; }
+  .btn-checkout:disabled { background:#ccc; cursor:not-allowed; }
+
+  /* MODALES (ADMIN LOGIN + CLIENTE) */
+  #modal-admin, #modal-cliente {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.65);
+    z-index:1000; align-items:center; justify-content:center; padding:20px;
+  }
+  #modal-admin.open, #modal-cliente.open { display:flex; }
+  .admin-box {
+    background:#fff; padding:36px 32px; border-radius:16px; width:100%; max-width:400px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+  }
+  .admin-box h2 { color:#6a11cb; text-align:center; margin-bottom:6px; }
+  .admin-box p.sub { color:#888; text-align:center; font-size:.85rem; margin-bottom:24px; }
+  .admin-box label { display:block; font-size:.8rem; color:#555; font-weight:600; margin-bottom:5px; }
+  .admin-box input {
+    width:100%; padding:12px 14px; border:1.5px solid #ddd; border-radius:8px;
+    margin-bottom:14px; font-size:.92rem;
+  }
+  .admin-box input:focus { outline:none; border-color:#2575fc; box-shadow:0 0 0 3px rgba(37,117,252,.15); }
+  .admin-box button {
+    width:100%; padding:13px; background:#2575fc; color:#fff; border:none;
+    border-radius:8px; font-size:1rem; font-weight:700; cursor:pointer;
+  }
+  .admin-box button:hover { background:#1a5cd6; }
+  .admin-box .btn-cancel { background:#eee; color:#666; margin-top:10px; }
+  .admin-box .btn-cancel:hover { background:#ddd; }
+  .admin-msg {
+    padding:10px; border-radius:8px; font-size:.85rem; margin-bottom:14px; display:none;
+    background:#f8d7da; color:#721c24;
+  }
+  .admin-msg.show { display:block; }
+
+  /* COMPROBANTE */
+  #modal-recibo {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.65);
+    z-index:1100; align-items:flex-start; justify-content:center; padding:30px 20px;
+    overflow-y:auto;
+  }
+  #modal-recibo.open { display:flex; }
+  .recibo-box {
+    background:#fff; padding:36px 32px; border-radius:12px; width:100%; max-width:520px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+  }
+  .recibo-box h2 { text-align:center; color:#6a11cb; margin-bottom:4px; }
+  .recibo-box .folio { text-align:center; color:#888; font-size:.85rem; margin-bottom:20px; }
+  .recibo-box table { width:100%; border-collapse:collapse; margin-bottom:16px; font-size:.88rem; }
+  .recibo-box th {
+    background:#f4f6fb; padding:10px; text-align:left; font-size:.75rem;
+    text-transform:uppercase; color:#666;
+  }
+  .recibo-box td { padding:10px; border-bottom:1px solid #eef1f6; }
+  .recibo-total {
+    display:flex; justify-content:space-between; padding:14px 10px;
+    border-top:2px solid #6a11cb; font-size:1.2rem; font-weight:800; color:#6a11cb;
+    margin-bottom:20px;
+  }
+  .recibo-info { background:#f4f6fb; padding:14px; border-radius:8px; font-size:.82rem; color:#555; margin-bottom:20px; }
+  .recibo-info div { margin-bottom:5px; }
+  .recibo-btns { display:flex; gap:10px; }
+  .recibo-btns button { flex:1; padding:12px; border:none; border-radius:8px; cursor:pointer; font-weight:700; font-size:.9rem; }
+  .recibo-btns .btn-print { background:#27ae60; color:#fff; }
+  .recibo-btns .btn-print:hover { background:#1e8449; }
+  .recibo-btns .btn-close { background:#eee; color:#666; }
+  .recibo-btns .btn-close:hover { background:#ddd; }
+
+  /* ADMIN */
+  #vista-admin { display:none; }
+  .admin-nav {
+    background:#fff; display:flex; gap:5px; padding:0 20px;
+    box-shadow:0 1px 4px rgba(0,0,0,.08); flex-wrap:wrap;
+  }
+  .admin-nav button {
+    background:none; border:none; padding:15px 22px; cursor:pointer;
+    font-size:.92rem; color:#555; border-bottom:3px solid transparent;
+    transition:.2s; font-weight:500;
+  }
+  .admin-nav button:hover { color:#2575fc; background:#f0f4ff; }
+  .admin-nav button.active { color:#2575fc; border-bottom-color:#2575fc; }
+
+  main { padding:25px; max-width:1400px; margin:auto; }
+  .tab { display:none; }
+  .tab.active { display:block; animation:fade .3s; }
+  @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:18px; margin-bottom:25px; }
+  .card {
+    background:#fff; padding:22px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.06);
+    border-left:5px solid #2575fc;
+  }
+  .card h3 { font-size:.8rem; color:#777; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .card .val { font-size:1.9rem; font-weight:700; color:#6a11cb; }
+  .card.green { border-left-color:#27ae60; } .card.green .val { color:#27ae60; }
+  .card.orange { border-left-color:#e67e22; } .card.orange .val { color:#e67e22; }
+  .card.pink { border-left-color:#e91e63; } .card.pink .val { color:#e91e63; }
+  .card.blue { border-left-color:#2980b9; } .card.blue .val { color:#2980b9; }
+
+  .panel {
+    background:#fff; border-radius:12px; padding:22px;
+    box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:22px;
+  }
+  .panel h2 { font-size:1.1rem; margin-bottom:16px; color:#6a11cb; }
+
+  .form-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }
+  label { font-size:.8rem; color:#666; display:block; margin-bottom:4px; font-weight:600; }
+  input, select {
+    width:100%; padding:10px 12px; border:1.5px solid #ddd; border-radius:8px;
+    font-size:.9rem;
+  }
+  input:focus, select:focus { outline:none; border-color:#2575fc; }
+
+  .btn {
+    padding:10px 20px; border:none; border-radius:8px; cursor:pointer;
+    font-weight:600; font-size:.9rem; transition:.2s;
+  }
+  .btn-primary { background:#2575fc; color:#fff; }
+  .btn-primary:hover { background:#1a5cd6; }
+  .btn-success { background:#27ae60; color:#fff; }
+  .btn-success:hover { background:#1e8449; }
+  .btn-danger { background:#e74c3c; color:#fff; padding:6px 12px; font-size:.8rem; }
+  .btn-danger:hover { background:#c0392b; }
+  .btn-sm { padding:6px 12px; font-size:.8rem; }
+
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th {
+    background:#f4f6fb; text-align:left; padding:12px; color:#555;
+    font-size:.78rem; text-transform:uppercase; letter-spacing:.4px;
+    border-bottom:2px solid #e0e4ec;
+  }
+  td { padding:11px 12px; border-bottom:1px solid #eef1f6; }
+  tr:hover td { background:#fafbff; }
+
+  .badge { padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:700; text-transform:uppercase; display:inline-block; }
+  .b-pend { background:#fef3cd; color:#856404; }
+  .b-recib { background:#d4edda; color:#155724; }
+  .b-cancel { background:#f8d7da; color:#721c24; }
+  .b-stock-bajo { background:#f8d7da; color:#721c24; }
+  .b-stock-ok { background:#d4edda; color:#155724; }
+
+  .cat { padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:700; display:inline-block; }
+  .cat-ropa { background:#fce4ec; color:#ad1457; }
+  .cat-calzado { background:#e3f2fd; color:#1565c0; }
+  .cat-electro { background:#fff3e0; color:#e65100; }
+  .cat-accesorio { background:#ede7f6; color:#4527a0; }
+  .cat-otros { background:#eceff1; color:#37474f; }
+
+  .alert { padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:.85rem; display:none; }
+  .alert.ok { background:#d4edda; color:#155724; display:block; }
+  .alert.err { background:#f8d7da; color:#721c24; display:block; }
+
+  .empty { text-align:center; padding:40px; color:#aaa; font-style:italic; }
+
+  @media(max-width:600px){
+    header{flex-direction:column; text-align:center;}
+    .container{padding:18px 14px;}
+    main{padding:15px;}
+    .admin-nav button{padding:12px 14px; font-size:.82rem;}
+    #cart-panel{max-width:100%;}
+  }
+
+  @media print {
+    body * { visibility:hidden; }
+    #modal-recibo, #modal-recibo * { visibility:visible; }
+    #modal-recibo { position:absolute; inset:0; background:#fff; padding:0; }
+    .recibo-btns { display:none !important; }
+    .recibo-box { box-shadow:none; max-width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== VISTA TIENDA ========== -->
+<div id="vista-tienda">
+  <header>
+    <h1>🛍️ Tienda Multirubro</h1>
+    <div class="header-actions">
+      <button class="btn-cart" onclick="abrirCarrito()">
+        🛒 Carrito <span class="cart-count" id="cart-count">0</span>
+      </button>
+      <button class="btn-admin" onclick="abrirLoginAdmin()" title="Acceso administrador">Admin 🔒</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="hero">
+      <h2>Ropa · Calzado · Electrónica</h2>
+      <p>Encuentra los mejores productos al mejor precio. Compra fácil y rápido.</p>
+    </div>
+
+    <div class="filtros-bar">
+      <div class="chips-cat" id="chips-cat">
+        <button class="active" data-cat="Todos">Todos</button>
+        <button data-cat="Ropa">👕 Ropa</button>
+        <button data-cat="Calzado">👟 Calzado</button>
+        <button data-cat="Electrónica">💻 Electrónica</button>
+        <button data-cat="Accesorio">👜 Accesorios</button>
+      </div>
+      <div class="buscar">
+        <input id="buscar-publico" placeholder="🔍 Buscar producto..." oninput="renderCatalogo()">
+      </div>
+    </div>
+
+    <div class="grid-productos" id="catalogo"></div>
+  </div>
+</div>
+
+<!-- ========== CARRITO ========== -->
+<div id="cart-overlay" onclick="cerrarCarrito()"></div>
+<div id="cart-panel">
+  <div class="cart-header">
+    <h3>🛒 Tu Carrito</h3>
+    <button class="cart-close" onclick="cerrarCarrito()">✕</button>
+  </div>
+  <div class="cart-body" id="cart-body"></div>
+  <div class="cart-footer">
+    <div class="cart-total-row">
+      <span>Total:</span>
+      <strong id="cart-total">$0.00</strong>
+    </div>
+    <button class="btn-checkout" id="btn-checkout" onclick="abrirDatosCliente()">🧾 Generar Comprobante</button>
+  </div>
+</div>
+
+<!-- ========== MODAL DATOS DEL CLIENTE ========== -->
+<div id="modal-cliente">
+  <div class="admin-box">
+    <h2>👤 Datos del Cliente</h2>
+    <p class="sub">Completa tus datos para el comprobante</p>
+    <div class="admin-msg" id="cliente-msg">Por favor completa todos los campos correctamente</div>
+    <label>Nombre completo *</label>
+    <input id="cli-nombre" type="text" placeholder="Ej: Juan Pérez García">
+    <label>Cédula / DNI *</label>
+    <input id="cli-cedula" type="text" placeholder="Ej: 12345678" maxlength="12">
+    <label>Teléfono *</label>
+    <input id="cli-tel" type="tel" placeholder="Ej: 555-1234">
+    <button onclick="confirmarDatosCliente()">Continuar al comprobante</button>
+    <button class="btn-cancel" onclick="cerrarModalCliente()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ========== MODAL LOGIN ADMIN ========== -->
+<div id="modal-admin">
+  <div class="admin-box">
+    <h2>🔒 Acceso Administrador</h2>
+    <p class="sub">Ingresa tus credenciales para continuar</p>
+    <div class="admin-msg" id="admin-msg">Correo o contraseña incorrectos</div>
+    <label>Correo</label>
+    <input id="admin-email" type="email" placeholder="correo@empresa.com">
+    <label>Contraseña</label>
+    <input id="admin-pass" type="password" placeholder="••••••••">
+    <button onclick="loginAdmin()">Ingresar</button>
+    <button class="btn-cancel" onclick="cerrarLoginAdmin()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ========== MODAL COMPROBANTE ========== -->
+<div id="modal-recibo">
+  <div class="recibo-box">
+    <h2>🧾 Comprobante de Compra</h2>
+    <div class="folio" id="rec-folio"></div>
+    <div class="recibo-info">
+      <div><b>Tienda:</b> Tienda Multirubro</div>
+      <div><b>Fecha:</b> <span id="rec-fecha"></span></div>
+      <div><b>Cliente:</b> <span id="rec-cliente">—</span></div>
+      <div><b>Cédula:</b> <span id="rec-cedula">—</span></div>
+      <div><b>Teléfono:</b> <span id="rec-tel">—</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Producto</th><th>Cant.</th><th>P. Unit.</th><th>Subtotal</th></tr></thead>
+      <tbody id="rec-items"></tbody>
+    </table>
+    <div class="recibo-total">
+      <span>TOTAL</span>
+      <span id="rec-total">$0.00</span>
+    </div>
+    <div class="recibo-btns">
+      <button class="btn-print" onclick="window.print()">🖨️ Imprimir</button>
+      <button class="btn-close" onclick="cerrarRecibo()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== VISTA ADMIN ========== -->
+<div id="vista-admin">
+  <header>
+    <h1>👑 Panel de Administración</h1>
+    <div class="header-actions">
+      <button class="btn-cart" onclick="salirAdmin()">🚪 Salir del Admin</button>
+    </div>
+  </header>
+
+  <nav class="admin-nav">
+    <button class="active" data-tab="dashboard">📊 Dashboard</button>
+    <button data-tab="productos">📦 Productos</button>
+    <button data-tab="proveedores">🏢 Proveedores</button>
+    <button data-tab="ordenes">🧾 Órdenes de Compra</button>
+    <button data-tab="usuarios">👥 Usuarios</button>
+    <button data-tab="config">⚙️ Configuración</button>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="tab active">
+      <div class="cards">
+        <div class="card"><h3>Total Productos</h3><div class="val" id="kpi-prod">0</div></div>
+        <div class="card orange"><h3>Stock Bajo</h3><div class="val" id="kpi-bajo">0</div></div>
+        <div class="card green"><h3>Comprobantes Emitidos</h3><div class="val" id="kpi-recib">0</div></div>
+        <div class="card"><h3>Valor del Inventario</h3><div class="val" id="kpi-inv">$0</div></div>
+      </div>
+      <div class="cards">
+        <div class="card pink"><h3>👕 Ropa</h3><div class="val" id="kpi-ropa">0</div></div>
+        <div class="card blue"><h3>👟 Calzado</h3><div class="val" id="kpi-calzado">0</div></div>
+        <div class="card orange"><h3>💻 Electrónica</h3><div class="val" id="kpi-electro">0</div></div>
+      </div>
+      <div class="panel">
+        <h2>⚠️ Productos con Stock Bajo</h2>
+        <div id="tabla-stock-bajo"></div>
+      </div>
+      <div class="panel">
+        <h2>🧾 Comprobantes Recientes</h2>
+        <div id="tabla-ultimas"></div>
+      </div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section id="productos" class="tab">
+      <div class="panel">
+        <h2>➕ Registrar Producto</h2>
+        <div class="alert" id="alert-prod"></div>
+        <div class="form-row">
+          <div><label>Código</label><input id="p-codigo" placeholder="R001 / C001 / E001"></div>
+          <div><label>Nombre</label><input id="p-nombre" placeholder="Ej: Camiseta algodón"></div>
+          <div><label>Categoría</label>
+            <select id="p-categoria" onchange="cambiarCamposCat()">
+              <option value="Ropa">👕 Ropa</option>
+              <option value="Calzado">👟 Calzado</option>
+              <option value="Electrónica">💻 Electrónica</option>
+              <option value="Accesorio">👜 Accesorio</option>
+              <option value="Otros">📦 Otros</option>
+            </select>
+          </div>
+          <div><label>Precio ($)</label><input id="p-precio" type="number" min="0" step="0.01" placeholder="0.00"></div>
+          <div><label>Stock</label><input id="p-stock" type="number" min="0" placeholder="0"></div>
+          <div><label>Stock Mínimo</label><input id="p-min" type="number" min="0" value="5"></div>
+        </div>
+        <div class="form-row">
+          <div id="wrap-talla"><label>Talla</label>
+            <select id="p-talla">
+              <option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
+            </select>
+          </div>
+          <div id="wrap-color"><label>Color</label><input id="p-color" placeholder="Negro, Azul..."></div>
+          <div id="wrap-garantia" style="display:none"><label>Garantía (meses)</label><input id="p-garantia" type="number" min="0" value="12"></div>
+        </div>
+        <button class="btn btn-primary" onclick="agregarProducto()">Guardar Producto</button>
+      </div>
+      <div class="panel">
+        <h2>📦 Inventario</h2>
+        <div id="tabla-productos-admin"></div>
+      </div>
+    </section>
+
+    <!-- PROVEEDORES -->
+    <section id="proveedores" class="tab">
+      <div class="panel">
+        <h2>➕ Registrar Proveedor</h2>
+        <div class="alert" id="alert-prov"></div>
+        <div class="form-row">
+          <div><label>Empresa</label><input id="pv-nombre" placeholder="Textiles Andinos S.A."></div>
+          <div><label>Tipo</label>
+            <select id="pv-tipo">
+              <option>Ropa</option><option>Calzado</option>
+              <option>Electrónica</option><option>Accesorios</option><option>Multirubro</option>
+            </select>
+          </div>
+          <div><label>Contacto</label><input id="pv-contacto" placeholder="Nombre del vendedor"></div>
+          <div><label>Teléfono</label><input id="pv-tel" placeholder="555-1234"></div>
+          <div><label>Email</label><input id="pv-email" type="email" placeholder="correo@empresa.com"></div>
+        </div>
+        <button class="btn btn-primary" onclick="agregarProveedor()">Guardar Proveedor</button>
+      </div>
+      <div class="panel">
+        <h2>🏢 Lista de Proveedores</h2>
+        <div id="tabla-proveedores"></div>
+      </div>
+    </section>
+
+    <!-- ORDENES -->
+    <section id="ordenes" class="tab">
+      <div class="panel">
+        <h2>🧾 Nueva Orden de Compra</h2>
+        <div class="alert" id="alert-ord"></div>
+        <div class="form-row">
+          <div><label>Proveedor</label><select id="o-proveedor"></select></div>
+          <div><label>Producto</label><select id="o-producto"></select></div>
+          <div><label>Cantidad</label><input id="o-cantidad" type="number" min="1" value="1"></div>
+          <div style="display:flex; align-items:flex-end;"><button class="btn btn-success" style="width:100%" onclick="agregarAlCarritoAdmin()">+ Agregar</button></div>
+        </div>
+        <table style="margin-top:14px">
+          <thead><tr><th>Producto</th><th>Categoría</th><th>Costo</th><th>Cant.</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody id="carrito-admin-body"></tbody>
+        </table>
+        <div style="display:flex; justify-content:flex-end; gap:20px; padding:14px 12px; border-top:2px solid #e0e4ec; margin-top:8px;">
+          <span>Total:</span>
+          <strong id="carrito-admin-total" style="color:#6a11cb; font-size:1.2rem">$0.00</strong>
+          <button class="btn btn-primary" onclick="generarOrdenAdmin()">Generar Orden</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>📋 Órdenes de Compra</h2>
+        <div id="tabla-ordenes"></div>
+      </div>
+    </section>
+
+    <!-- USUARIOS -->
+    <section id="usuarios" class="tab">
+      <div class="panel">
+        <h2>➕ Nuevo Usuario</h2>
+        <div class="alert" id="alert-user"></div>
+        <div class="form-row">
+          <div><label>Nombre</label><input id="u-nombre" placeholder="Ej: Juan Pérez"></div>
+          <div><label>Correo</label><input id="u-email" type="email" placeholder="correo@empresa.com"></div>
+          <div><label>Contraseña</label><input id="u-pass" type="text" placeholder="Mín. 6 caracteres"></div>
+        </div>
+        <button class="btn btn-primary" onclick="agregarUsuario()">Guardar Usuario</button>
+      </div>
+      <div class="panel">
+        <h2>👥 Usuarios del Sistema</h2>
+        <div id="tabla-usuarios"></div>
+      </div>
+    </section>
+
+    <!-- CONFIG -->
+    <section id="config" class="tab">
+      <div class="panel">
+        <h2>⚙️ Configuración de la Tienda</h2>
+        <div class="alert" id="alert-cfg"></div>
+        <div class="form-row">
+          <div><label>Nombre de la tienda</label><input id="cfg-nombre" placeholder="Mi Tienda"></div>
+          <div><label>Moneda</label>
+            <select id="cfg-moneda">
+              <option value="$">$</option><option value="€">€</option>
+              <option value="S/">S/</option><option value="Bs">Bs</option>
+            </select>
+          </div>
+          <div><label>IVA (%)</label><input id="cfg-iva" type="number" min="0" step="0.1" value="16"></div>
+          <div><label>Stock mínimo global</label><input id="cfg-min" type="number" min="0" value="5"></div>
+        </div>
+        <button class="btn btn-primary" onclick="guardarConfig()">Guardar Configuración</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ==========================================================
+   🔑 CREDENCIALES DE ADMIN — CÁMBIALAS SI QUIERES
+   ========================================================== */
+const CREDENCIALES_ADMIN = {
+  email: 'admin@almacen.com',
+  pass:  'Admin2024#'
+};
+/* ========================================================== */
+
+/* ============ DATOS ============ */
+let usuarios = [
+  { id:1, nombre:'Admin Principal', email:'admin@almacen.com', pass:'Admin2024#' }
+];
+let productos = [
+  { id:1, codigo:'R001', nombre:'Camiseta Algodón Básica', categoria:'Ropa', precio:12.90, stock:40, min:15, talla:'M', color:'Blanco' },
+  { id:2, codigo:'R002', nombre:'Jeans Slim Fit', categoria:'Ropa', precio:32.00, stock:8, min:10, talla:'32', color:'Azul' },
+  { id:3, codigo:'R003', nombre:'Chaqueta Impermeable', categoria:'Ropa', precio:58.50, stock:5, min:8, talla:'L', color:'Negro' },
+  { id:4, codigo:'C001', nombre:'Zapatillas Running', categoria:'Calzado', precio:69.90, stock:18, min:10, talla:'42', color:'Gris' },
+  { id:5, codigo:'C002', nombre:'Sandalias Verano', categoria:'Calzado', precio:24.00, stock:4, min:12, talla:'38', color:'Beige' },
+  { id:6, codigo:'E001', nombre:'Audífonos Bluetooth', categoria:'Electrónica', precio:45.00, stock:22, min:10, color:'Negro', garantia:12 },
+  { id:7, codigo:'E002', nombre:'Cargador USB-C 20W', categoria:'Electrónica', precio:16.50, stock:6, min:15, color:'Blanco', garantia:6 },
+  { id:8, codigo:'E003', nombre:'Smartwatch Serie 8', categoria:'Electrónica', precio:129.00, stock:3, min:5, color:'Negro', garantia:24 },
+  { id:9, codigo:'A001', nombre:'Gorra Deportiva', categoria:'Accesorio', precio:9.90, stock:30, min:10, color:'Rojo' },
+];
+let proveedores = [
+  { id:1, nombre:'Textiles Andinos S.A.', tipo:'Ropa', contacto:'María López', tel:'555-1122', email:'ventas@textilesandinos.com' },
+  { id:2, nombre:'Calzado Global Import', tipo:'Calzado', contacto:'Jorge Ramírez', tel:'555-3344', email:'compras@calzadoglobal.com' },
+  { id:3, nombre:'TechSupply Distribuciones', tipo:'Electrónica', contacto:'Ana Torres', tel:'555-5566', email:'pedidos@techsupply.com' },
+];
+let ordenes = [];
+let comprobantes = [];
+let carrito = [];
+let carritoAdmin = [];
+let nextId = { prod:10, prov:4, ord:1, user:2, comp:1 };
+let filtroCatActual = 'Todos';
+let config = { nombre:'Tienda Multirubro', moneda:'$', iva:16, minGlobal:5 };
+let adminLogueado = false;
+
+const fmt = n => config.moneda + Number(n).toFixed(2);
+const catBadge = c => {
+  const map = { 'Ropa':'cat-ropa','Calzado':'cat-calzado','Electrónica':'cat-electro','Accesorio':'cat-accesorio' };
+  const icon = { 'Ropa':'👕','Calzado':'👟','Electrónica':'💻','Accesorio':'👜','Otros':'📦' };
+  return `<span class="cat ${map[c]||'cat-otros'}">${icon[c]||'📦'} ${c}</span>`;
+};
+const emojiPorCat = c => ({ 'Ropa':'👕','Calzado':'👟','Electrónica':'💻','Accesorio':'👜' })[c] || '📦';
+
+/* ============ TIENDA PÚBLICA ============ */
+document.querySelectorAll('#chips-cat button').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('#chips-cat button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    filtroCatActual = b.dataset.cat;
+    renderCatalogo();
+  };
+});
+
+function renderCatalogo(){
+  const filtro = (document.getElementById('buscar-publico')?.value || '').toLowerCase();
+  let list = productos.filter(p=> p.nombre.toLowerCase().includes(filtro) || p.codigo.toLowerCase().includes(filtro));
+  if(filtroCatActual !== 'Todos') list = list.filter(p=>p.categoria===filtroCatActual);
+
+  const el = document.getElementById('catalogo');
+  if(list.length===0){
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1">No hay productos que coincidan</div>';
+    return;
+  }
+  el.innerHTML = list.map(p=>{
+    let det = '';
+    if(p.talla) det += `Talla ${p.talla} `;
+    if(p.color) det += `· ${p.color} `;
+    if(p.garantia) det += `· Garantía ${p.garantia}m`;
+
+    let stockHtml = '';
+    if(p.stock === 0) stockHtml = '<span class="stock-agotado">❌ Agotado</span>';
+    else if(p.stock <= p.min) stockHtml = `<span class="stock-bajo">⚠️ Últimas ${p.stock} unidades</span>`;
+    else stockHtml = `<span class="stock-ok">✅ ${p.stock} disponibles</span>`;
+
+    return `<div class="prod-card">
+      <div class="prod-emoji">${emojiPorCat(p.categoria)}</div>
+      <div class="prod-body">
+        <div class="prod-cat">${catBadge(p.categoria)}</div>
+        <div class="prod-nombre">${p.nombre}</div>
+        <div class="prod-det">${det||'&nbsp;'}</div>
+        <div class="prod-precio">${fmt(p.precio)}</div>
+        <div class="prod-stock">${stockHtml}</div>
+        <button class="btn-add" onclick="agregarAlCarritoPublico(${p.id})" ${p.stock===0?'disabled':''}>
+          ${p.stock===0?'Agotado':'🛒 Agregar al carrito'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ============ CARRITO ============ */
+function abrirCarrito(){
+  document.getElementById('cart-panel').classList.add('open');
+  document.getElementById('cart-overlay').classList.add('open');
+}
+function cerrarCarrito(){
+  document.getElementById('cart-panel').classList.remove('open');
+  document.getElementById('cart-overlay').classList.remove('open');
+}
+function agregarAlCarritoPublico(prodId){
+  const p = productos.find(x=>x.id===prodId);
+  if(!p || p.stock===0) return;
+  const existe = carrito.find(c=>c.productoId===prodId);
+  if(existe){
+    if(existe.cantidad >= p.stock) return alert('No hay más unidades disponibles');
+    existe.cantidad++;
+  } else {
+    carrito.push({ productoId:prodId, nombre:p.nombre, categoria:p.categoria, precio:p.precio, cantidad:1 });
+  }
+  renderCarritoPublico();
+  abrirCarrito();
+}
+function cambiarCantidadCarrito(idx, delta){
+  const item = carrito[idx];
+  const prod = productos.find(x=>x.id===item.productoId);
+  const nueva = item.cantidad + delta;
+  if(nueva < 1) return;
+  if(nueva > prod.stock) return alert('Stock insuficiente');
+  item.cantidad = nueva;
+  renderCarritoPublico();
+}
+function quitarDelCarrito(idx){
+  carrito.splice(idx,1);
+  renderCarritoPublico();
+}
+function renderCarritoPublico(){
+  const count = carrito.reduce((s,i)=>s+i.cantidad,0);
+  document.getElementById('cart-count').textContent = count;
+
+  const body = document.getElementById('cart-body');
+  if(carrito.length===0){
+    body.innerHTML = `<div class="cart-empty"><div>🛒</div><p>Tu carrito está vacío</p></div>`;
+    document.getElementById('cart-total').textContent = fmt(0);
+    document.getElementById('btn-checkout').disabled = true;
+    return;
+  }
+  body.innerHTML = carrito.map((c,i)=>`
+    <div class="cart-item">
+      <div class="cart-item-emoji">${emojiPorCat(c.categoria)}</div>
+      <div class="cart-item-info">
+        <b>${c.nombre}</b>
+        <small>${fmt(c.precio)} c/u</small>
+      </div>
+      <div class="cart-item-controls">
+        <button class="qty-btn" onclick="cambiarCantidadCarrito(${i},-1)">−</button>
+        <span class="qty-num">${c.cantidad}</span>
+        <button class="qty-btn" onclick="cambiarCantidadCarrito(${i},1)">+</button>
+      </div>
+      <div class="cart-item-sub">${fmt(c.precio*c.cantidad)}</div>
+      <button class="cart-del" onclick="quitarDelCarrito(${i})">🗑️</button>
+    </div>`).join('');
+
+  const total = carrito.reduce((s,c)=>s+c.precio*c.cantidad,0);
+  document.getElementById('cart-total').textContent = fmt(total);
+  document.getElementById('btn-checkout').disabled = false;
+}
+
+/* ============ FLUJO COMPROBANTE CON DATOS CLIENTE ============ */
+function abrirDatosCliente(){
+  if(carrito.length===0) return;
+  document.getElementById('modal-cliente').classList.add('open');
+  document.getElementById('cli-nombre').value = '';
+  document.getElementById('cli-cedula').value = '';
+  document.getElementById('cli-tel').value = '';
+  document.getElementById('cliente-msg').classList.remove('show');
+  setTimeout(()=>document.getElementById('cli-nombre').focus(), 100);
+}
+function cerrarModalCliente(){
+  document.getElementById('modal-cliente').classList.remove('open');
+}
+function confirmarDatosCliente(){
+  const nombre = document.getElementById('cli-nombre').value.trim();
+  const cedula = document.getElementById('cli-cedula').value.trim();
+  const tel    = document.getElementById('cli-tel').value.trim();
+  const msg    = document.getElementById('cliente-msg');
+
+  if(!nombre || !cedula || !tel){
+    msg.textContent = 'Por favor completa todos los campos';
+    msg.classList.add('show');
+    return;
+  }
+  if(!/^\d{6,12}$/.test(cedula.replace(/\D/g,''))){
+    msg.textContent = 'La cédula debe tener entre 6 y 12 dígitos';
+    msg.classList.add('show');
+    return;
+  }
+  if(tel.replace(/\D/g,'').length < 7){
+    msg.textContent = 'El teléfono debe tener al menos 7 dígitos';
+    msg.classList.add('show');
+    return;
+  }
+
+  const total = carrito.reduce((s,c)=>s+c.precio*c.cantidad,0);
+  const folio = 'TCK-' + String(nextId.comp).padStart(5,'0');
+  const fecha = new Date().toLocaleString('es-MX');
+
+  comprobantes.unshift({
+    id: nextId.comp++,
+    folio,
+    fecha,
+    cliente: { nombre, cedula, tel },
+    items: JSON.parse(JSON.stringify(carrito)),
+    total
+  });
+
+  // Descontar stock
+  carrito.forEach(c=>{
+    const p = productos.find(x=>x.id===c.productoId);
+    if(p) p.stock -= c.cantidad;
+  });
+
+  // Rellenar recibo
+  document.getElementById('rec-folio').textContent = folio;
+  document.getElementById('rec-fecha').textContent = fecha;
+  document.getElementById('rec-cliente').textContent = nombre;
+  document.getElementById('rec-cedula').textContent = cedula;
+  document.getElementById('rec-tel').textContent = tel;
+  document.getElementById('rec-items').innerHTML = carrito.map(c=>`
+    <tr>
+      <td>${c.nombre}</td>
+      <td>${c.cantidad}</td>
+      <td>${fmt(c.precio)}</td>
+      <td>${fmt(c.precio*c.cantidad)}</td>
+    </tr>`).join('');
+  document.getElementById('rec-total').textContent = fmt(total);
+
+  cerrarModalCliente();
+  document.getElementById('modal-recibo').classList.add('open');
+
+  carrito = [];
+  renderCarritoPublico();
+  cerrarCarrito();
+  renderCatalogo();
+}
+function cerrarRecibo(){
+  document.getElementById('modal-recibo').classList.remove('open');
+}
+
+/* ============ LOGIN ADMIN ============ */
+function abrirLoginAdmin(){
+  document.getElementById('modal-admin').classList.add('open');
+  document.getElementById('admin-email').value = '';
+  document.getElementById('admin-pass').value = '';
+  document.getElementById('admin-msg').classList.remove('show');
+  setTimeout(()=>document.getElementById('admin-email').focus(), 100);
+}
+function cerrarLoginAdmin(){
+  document.getElementById('modal-admin').classList.remove('open');
+}
+function loginAdmin(){
+  const email = document.getElementById('admin-email').value.trim().toLowerCase();
+  const pass = document.getElementById('admin-pass').value;
+  if(email === CREDENCIALES_ADMIN.email.toLowerCase() && pass === CREDENCIALES_ADMIN.pass){
+    adminLogueado = true;
+    cerrarLoginAdmin();
+    document.getElementById('vista-tienda').style.display = 'none';
+    document.getElementById('vista-admin').style.display = 'block';
+    refrescarAdmin();
+  } else {
+    document.getElementById('admin-msg').classList.add('show');
+  }
+}
+function salirAdmin(){
+  if(!confirm('¿Salir del panel de administración?')) return;
+  adminLogueado = false;
+  document.getElementById('vista-admin').style.display = 'none';
+  document.getElementById('vista-tienda').style.display = 'block';
+  renderCatalogo();
+}
+document.getElementById('admin-pass').addEventListener('keypress', e=>{
+  if(e.key==='Enter') loginAdmin();
+});
+
+/* ============ NAV ADMIN ============ */
+document.querySelectorAll('.admin-nav button').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('.admin-nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#vista-admin .tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    refrescarAdmin();
+  };
+});
+
+function alerta(id, msg, tipo){
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'alert ' + tipo;
+  setTimeout(()=>{ el.className='alert'; }, 3000);
+}
+
+/* ============ ADMIN PRODUCTOS ============ */
+function cambiarCamposCat(){
+  const cat = document.getElementById('p-categoria').value;
+  const wTalla = document.getElementById('wrap-talla');
+  const wColor = document.getElementById('wrap-color');
+  const wGar = document.getElementById('wrap-garantia');
+  if(cat==='Ropa' || cat==='Calzado'){
+    wTalla.style.display='block'; wColor.style.display='block'; wGar.style.display='none';
+    const sel = document.getElementById('p-talla');
+    sel.innerHTML = cat==='Calzado'
+      ? [36,37,38,39,40,41,42,43,44,45].map(t=>`<option>${t}</option>`).join('')
+      : ['XS','S','M','L','XL','XXL'].map(t=>`<option>${t}</option>`).join('');
+  } else if(cat==='Electrónica'){
+    wTalla.style.display='none'; wColor.style.display='block'; wGar.style.display='block';
+  } else {
+    wTalla.style.display='none'; wColor.style.display='none'; wGar.style.display='none';
+  }
+}
+function agregarProducto(){
+  const codigo = document.getElementById('p-codigo').value.trim();
+  const nombre = document.getElementById('p-nombre').value.trim();
+  const categoria = document.getElementById('p-categoria').value;
+  const precio = parseFloat(document.getElementById('p-precio').value);
+  const stock = parseInt(document.getElementById('p-stock').value);
+  const min = parseInt(document.getElementById('p-min').value)||config.minGlobal;
+  const color = document.getElementById('p-color').value.trim();
+  const talla = document.getElementById('p-talla').value;
+  const garantia = parseInt(document.getElementById('p-garantia').value)||0;
+
+  if(!codigo || !nombre || isNaN(precio) || isNaN(stock))
+    return alerta('alert-prod','Completa todos los campos','err');
+  if(productos.some(p=>p.codigo.toLowerCase()===codigo.toLowerCase()))
+    return alerta('alert-prod','Ese código ya existe','err');
+
+  const prod = { id:nextId.prod++, codigo, nombre, categoria, precio, stock, min };
+  if(categoria==='Ropa' || categoria==='Calzado'){ prod.talla=talla; prod.color=color; }
+  if(categoria==='Electrónica'){ prod.color=color; prod.garantia=garantia; }
+
+  productos.push(prod);
+  alerta('alert-prod','✅ Producto registrado','ok');
+  ['p-codigo','p-nombre','p-precio','p-stock','p-color'].forEach(i=>document.getElementById(i).value='');
+  refrescarAdmin();
+}
+function eliminarProducto(id){
+  if(!confirm('¿Eliminar producto?')) return;
+  productos = productos.filter(p=>p.id!==id);
+  refrescarAdmin();
+}
+function renderProductosAdmin(){
+  const el = document.getElementById('tabla-productos-admin');
+  if(productos.length===0){ el.innerHTML='<div class="empty">Sin productos</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Cat.</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+    <tbody>${productos.map(p=>`
+      <tr>
+        <td><b>${p.codigo}</b></td>
+        <td>${p.nombre}</td>
+        <td>${catBadge(p.categoria)}</td>
+        <td>${fmt(p.precio)}</td>
+        <td>${p.stock}</td>
+        <td>${p.stock <= p.min ? '<span class="badge b-stock-bajo">Bajo</span>' : '<span class="badge b-stock-ok">OK</span>'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="eliminarProducto(${p.id})">Eliminar</button></td>
+      </tr>`).join('')}</tbody></table>`;
+}
+
+/* ============ ADMIN PROVEEDORES ============ */
+function agregarProveedor(){
+  const nombre = document.getElementById('pv-nombre').value.trim();
+  const tipo = document.getElementById('pv-tipo').value;
+  const contacto = document.getElementById('pv-contacto').value.trim();
+  const tel = document.getElementById('pv-tel').value.trim();
+  const email = document.getElementById('pv-email').value.trim();
+  if(!nombre) return alerta('alert-prov','El nombre es obligatorio','err');
+  proveedores.push({ id:nextId.prov++, nombre, tipo, contacto, tel, email });
+  alerta('alert-prov','✅ Proveedor registrado','ok');
+  ['pv-nombre','pv-contacto','pv-tel','pv-email'].forEach(i=>document.getElementById(i).value='');
+  refrescarAdmin();
+}
+function eliminarProveedor(id){
+  if(!confirm('¿Eliminar proveedor?')) return;
+  proveedores = proveedores.filter(p=>p.id!==id);
+  refrescarAdmin();
+}
+function renderProveedores(){
+  const el = document.getElementById('tabla-proveedores');
+  if(proveedores.length===0){ el.innerHTML='<div class="empty">Sin proveedores</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Empresa</th><th>Rubro</th><th>Contacto</th><th>Teléfono</th><th>Email</th><th></th></tr></thead>
+    <tbody>${proveedores.map(p=>`
+      <tr>
+        <td><b>${p.nombre}</b></td>
+        <td>${catBadge(p.tipo==='Multirubro'?'Otros':p.tipo)}</td>
+        <td>${p.contacto||'-'}</td><td>${p.tel||'-'}</td><td>${p.email||'-'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="eliminarProveedor(${p.id})">Eliminar</button></td>
+      </tr>`).join('')}</tbody></table>`;
+}
+
+/* ============ ADMIN ÓRDENES ============ */
+function llenarSelects(){
+  const sp = document.getElementById('o-proveedor');
+  const spr = document.getElementById('o-producto');
+  sp.innerHTML = proveedores.length
+    ? proveedores.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('')
+    : '<option value="">— Sin proveedores —</option>';
+  spr.innerHTML = productos.length
+    ? productos.map(p=>`<option value="${p.id}">${p.codigo} - ${p.nombre} (${fmt(p.precio)})</option>`).join('')
+    : '<option value="">— Sin productos —</option>';
+}
+function agregarAlCarritoAdmin(){
+  const prodId = parseInt(document.getElementById('o-producto').value);
+  const cant = parseInt(document.getElementById('o-cantidad').value);
+  if(!prodId || !cant || cant<1) return alerta('alert-ord','Datos inválidos','err');
+  const prod = productos.find(p=>p.id===prodId);
+  const existe = carritoAdmin.find(c=>c.productoId===prodId);
+  if(existe) existe.cantidad += cant;
+  else carritoAdmin.push({ productoId:prodId, nombre:prod.nombre, categoria:prod.categoria, precio:prod.precio, cantidad:cant });
+  document.getElementById('o-cantidad').value = 1;
+  renderCarritoAdmin();
+}
+function renderCarritoAdmin(){
+  const body = document.getElementById('carrito-admin-body');
+  if(carritoAdmin.length===0){
+    body.innerHTML = '<tr><td colspan="6" class="empty">Sin productos</td></tr>';
+    document.getElementById('carrito-admin-total').textContent = fmt(0);
+    return;
+  }
+  body.innerHTML = carritoAdmin.map((c,i)=>`
+    <tr>
+      <td>${c.nombre}</td>
+      <td>${catBadge(c.categoria)}</td>
+      <td>${fmt(c.precio)}</td>
+      <td>${c.cantidad}</td>
+      <td><b>${fmt(c.precio*c.cantidad)}</b></td>
+      <td><button class="btn btn-danger btn-sm" onclick="quitarCarritoAdmin(${i})">✕</button></td>
+    </tr>`).join('');
+  document.getElementById('carrito-admin-total').textContent = fmt(carritoAdmin.reduce((s,c)=>s+c.precio*c.cantidad,0));
+}
+function quitarCarritoAdmin(i){ carritoAdmin.splice(i,1); renderCarritoAdmin(); }
+function generarOrdenAdmin(){
+  const provId = parseInt(document.getElementById('o-proveedor').value);
+  if(!provId || carritoAdmin.length===0) return alerta('alert-ord','Datos incompletos','err');
+  const prov = proveedores.find(p=>p.id===provId);
+  const total = carritoAdmin.reduce((s,c)=>s+c.precio*c.cantidad,0);
+  ordenes.unshift({
+    id: nextId.ord++,
+    folio: 'OC-' + String(nextId.ord-1).padStart(4,'0'),
+    proveedor: prov.nombre,
+    items: JSON.parse(JSON.stringify(carritoAdmin)),
+    total,
+    fecha: new Date().toLocaleString('es-MX'),
+    estado: 'Pendiente'
+  });
+  carritoAdmin = [];
+  renderCarritoAdmin();
+  alerta('alert-ord','✅ Orden generada','ok');
+  refrescarAdmin();
+}
+function cambiarEstadoOrden(id, estado){
+  const o = ordenes.find(x=>x.id===id);
+  if(!o) return;
+  if(estado==='Recibida' && o.estado!=='Recibida'){
+    o.items.forEach(it=>{
+      const p = productos.find(pr=>pr.id===it.productoId);
+      if(p) p.stock += it.cantidad;
+    });
+  }
+  o.estado = estado;
+  refrescarAdmin();
+}
+function renderOrdenes(){
+  const el = document.getElementById('tabla-ordenes');
+  if(ordenes.length===0){ el.innerHTML='<div class="empty">Sin órdenes</div>'; return; }
+  const badge = e => e==='Recibida'?'b-recib': e==='Cancelada'?'b-cancel':'b-pend';
+  el.innerHTML = `<table>
+    <thead><tr><th>Folio</th><th>Proveedor</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>${ordenes.map(o=>`
+      <tr>
+        <td><b>${o.folio}</b></td>
+        <td>${o.proveedor}</td>
+        <td>${o.fecha}</td>
+        <td><b>${fmt(o.total)}</b></td>
+        <td><span class="badge ${badge(o.estado)}">${o.estado}</span></td>
+        <td>${o.estado==='Pendiente' ? `
+          <button class="btn btn-success btn-sm" onclick="cambiarEstadoOrden(${o.id},'Recibida')">✓ Recibir</button>
+          <button class="btn btn-danger btn-sm" onclick="cambiarEstadoOrden(${o.id},'Cancelada')">✕</button>
+        ` : '—'}</td>
+      </tr>`).join('')}</tbody></table>`;
+}
+
+/* ============ ADMIN USUARIOS ============ */
+function agregarUsuario(){
+  const nombre = document.getElementById('u-nombre').value.trim();
+  const email = document.getElementById('u-email').value.trim();
+  const pass = document.getElementById('u-pass').value;
+  if(!nombre || !email || !pass) return alerta('alert-user','Completa todos los campos','err');
+  if(pass.length<6) return alerta('alert-user','Contraseña mínimo 6 caracteres','err');
+  if(usuarios.some(u=>u.email.toLowerCase()===email.toLowerCase()))
+    return alerta('alert-user','Ese correo ya existe','err');
+  usuarios.push({ id:nextId.user++, nombre, email, pass });
+  alerta('alert-user','✅ Usuario creado','ok');
+  ['u-nombre','u-email','u-pass'].forEach(i=>document.getElementById(i).value='');
+  refrescarAdmin();
+}
+function eliminarUsuario(id){
+  if(!confirm('¿Eliminar usuario?')) return;
+  usuarios = usuarios.filter(u=>u.id!==id);
+  refrescarAdmin();
+}
+function renderUsuarios(){
+  const el = document.getElementById('tabla-usuarios');
+  if(usuarios.length===0){ el.innerHTML='<div class="empty">Sin usuarios</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Nombre</th><th>Correo</th><th></th></tr></thead>
+    <tbody>${usuarios.map(u=>`
+      <tr><td><b>${u.nombre}</b></td><td>${u.email}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="eliminarUsuario(${u.id})">Eliminar</button></td>
+      </tr>`).join('')}</tbody></table>`;
+}
+
+/* ============ ADMIN CONFIG ============ */
+function guardarConfig(){
+  const nombre = document.getElementById('cfg-nombre').value.trim();
+  const moneda = document.getElementById('cfg-moneda').value;
+  const iva = parseFloat(document.getElementById('cfg-iva').value)||0;
+  const minGlobal = parseInt(document.getElementById('cfg-min').value)||5;
+  if(!nombre) return alerta('alert-cfg','El nombre es obligatorio','err');
+  config = { nombre, moneda, iva, minGlobal };
+  alerta('alert-cfg','✅ Configuración guardada','ok');
+  refrescarAdmin();
+}
+function cargarConfigForm(){
+  document.getElementById('cfg-nombre').value = config.nombre;
+  document.getElementById('cfg-moneda').value = config.moneda;
+  document.getElementById('cfg-iva').value = config.iva;
+  document.getElementById('cfg-min').value = config.minGlobal;
+}
+
+/* ============ ADMIN DASHBOARD ============ */
+function renderDashboard(){
+  document.getElementById('kpi-prod').textContent = productos.length;
+  document.getElementById('kpi-bajo').textContent = productos.filter(p=>p.stock<=p.min).length;
+  document.getElementById('kpi-recib').textContent = comprobantes.length;
+  document.getElementById('kpi-inv').textContent = fmt(productos.reduce((s,p)=>s+p.precio*p.stock,0));
+  document.getElementById('kpi-ropa').textContent = productos.filter(p=>p.categoria==='Ropa').length;
+  document.getElementById('kpi-calzado').textContent = productos.filter(p=>p.categoria==='Calzado').length;
+  document.getElementById('kpi-electro').textContent = productos.filter(p=>p.categoria==='Electrónica').length;
+
+  const bajos = productos.filter(p=>p.stock<=p.min);
+  document.getElementById('tabla-stock-bajo').innerHTML = bajos.length===0
+    ? '<div class="empty">Todo en orden ✅</div>'
+    : `<table><thead><tr><th>Código</th><th>Producto</th><th>Stock</th><th>Mínimo</th></tr></thead><tbody>
+       ${bajos.map(p=>`<tr><td>${p.codigo}</td><td>${p.nombre}</td>
+       <td><span class="badge b-stock-bajo">${p.stock}</span></td><td>${p.min}</td></tr>`).join('')}
+       </tbody></table>`;
+
+  const ult = comprobantes.slice(0,10);
+  document.getElementById('tabla-ultimas').innerHTML = ult.length===0
+    ? '<div class="empty">Sin comprobantes</div>'
+    : `<table><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Cédula</th><th>Teléfono</th><th>Items</th><th>Total</th></tr></thead><tbody>
+       ${ult.map(c=>`<tr>
+         <td><b>${c.folio}</b></td>
+         <td style="font-size:.8rem">${c.fecha}</td>
+         <td>${c.cliente ? c.cliente.nombre : '—'}</td>
+         <td>${c.cliente ? c.cliente.cedula : '—'}</td>
+         <td>${c.cliente ? c.cliente.tel : '—'}</td>
+         <td>${c.items.reduce((s,i)=>s+i.cantidad,0)} u.</td>
+         <td><b>${fmt(c.total)}</b></td>
+       </tr>`).join('')}</tbody></table>`;
+}
+
+/* ============ REFRESCAR ============ */
+function refrescarAdmin(){
+  renderProductosAdmin();
+  renderProveedores();
+  llenarSelects();
+  renderCarritoAdmin();
+  renderOrdenes();
+  renderUsuarios();
+  cargarConfigForm();
+  renderDashboard();
+}
+
+/* ============ INIT ============ */
+renderCatalogo();
+renderCarritoPublico();
+</script>
+</body>
+</html>
